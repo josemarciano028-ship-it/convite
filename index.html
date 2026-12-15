@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Convite 💌</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#4a1d3d;
+ background:linear-gradient(135deg,#ffd6e8,#ffe9d6 50%,#e3d6ff);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#tela,#fim{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center}
+#fim{display:none;z-index:2}
+h1{font-size:clamp(1.6rem,6.5vw,2.6rem);margin:0 0 .4em;line-height:1.2}
+#frase{min-height:2.6em;font-size:clamp(1rem,4.5vw,1.3rem);margin:0 0 1.2em;color:#a1245f;font-weight:600}
+#botoes{display:flex;gap:16px;align-items:center;justify-content:center}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;cursor:pointer;touch-action:manipulation;
+ box-shadow:0 6px 16px rgba(120,30,80,.25);transition:font-size .2s,padding .2s}
+#sim{background:linear-gradient(135deg,#ff4d8d,#ff7a59);color:#fff;font-size:calc(1.4rem*var(--s,1));padding:.7em 1.8em}
+#nao{background:#fff;color:#7a5a6e;font-size:calc(1.2rem*var(--n,1));padding:.7em 1.5em;z-index:3;transition:font-size .2s,padding .2s}
+#nao.solto{position:fixed}
+#fim h2{font-size:clamp(1.8rem,8vw,3rem);margin:0 0 1em;line-height:1.25;position:relative}
+#zap{display:inline-block;background:#25d366;color:#fff;text-decoration:none;font-weight:700;font-size:1.3rem;padding:.8em 1.6em;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.2);position:relative}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:1}
+</style>
+</head>
+<body>
+<div id="tela">
+ <h1 id="pergunta">Daniela, quer sair comigo? 💘</h1>
+ <p id="frase"></p>
+ <div id="botoes"><button id="sim">SIM</button><button id="nao">NÃO</button></div>
+</div>
+<div id="fim">
+ <h2>Eu sabia que você não ia negar 😏 Passo te buscar sexta às 19h!</h2>
+ <a id="zap" href="https://wa.me/5549999401194?text=Aceito!%20Te%20espero%20sexta%20%C3%A0s%2019h%20%F0%9F%98%84">Confirmar no WhatsApp</a>
+</div>
+<canvas id="c"></canvas>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const sim=$('sim'),nao=$('nao'),frase=$('frase'),pergunta=$('pergunta');
+const frases=["Tem certeza?","Pensa melhor...","Esse botão tá com defeito 🤷","Última chance de acertar!","Nem adianta tentar","Tá difícil, né? 😏","O SIM tá ficando mais bonito, repara","Esse botão tem medo de você","Desiste, vai 😄","Quase! Tenta de novo... ou não","Ele corre mais que eu na academia"];
+let tent=0,ordem=[];
+const M=8;
+const ov=(a,b,p)=>!(a.r+p<b.l||a.l-p>b.r||a.b+p<b.t||a.t-p>b.b);
+const box=e=>{const r=e.getBoundingClientRect();return{l:r.left,t:r.top,r:r.right,b:r.bottom}};
+
+function fugir(){
+  tent++;
+  if(!ordem.length)ordem=frases.map((_,i)=>i).sort(()=>Math.random()-.5);
+  frase.textContent=frases[ordem.pop()];
+  nao.style.setProperty('--n',Math.max(.45,1-tent*.07));
+  sim.style.setProperty('--s',Math.min(1+tent*.1,2));
+  nao.classList.add('solto');
+  const W=innerWidth,H=innerHeight;
+  const w=nao.offsetWidth,h=nao.offsetHeight;
+  // sim pode ter crescido; mede depois do layout
+  const alvos=[box(sim),box(pergunta),box(frase)];
+  let melhor=null,pior=1e9;
+  for(let i=0;i<300;i++){
+    const x=M+Math.random()*(W-w-2*M),y=M+Math.random()*(H-h-2*M);
+    const c={l:x,t:y,r:x+w,b:y+h};
+    const n=alvos.filter(a=>ov(c,a,10)).length;
+    if(n<pior){pior=n;melhor=c;if(!n)break}
+  }
+  nao.style.left=melhor.l+'px';nao.style.top=melhor.t+'px';
+}
+const bloqueia=e=>{e.preventDefault();e.stopPropagation();fugir()};
+['touchstart','pointerdown','mouseenter'].forEach(t=>nao.addEventListener(t,bloqueia,{passive:false}));
+['click','mousedown','touchend'].forEach(t=>nao.addEventListener(t,e=>{e.preventDefault();e.stopPropagation()},{passive:false}));
+addEventListener('resize',()=>{if(nao.classList.contains('solto'))fugir()});
+document.addEventListener('dblclick',e=>e.preventDefault());
+
+// celebração
+sim.addEventListener('click',()=>{
+  $('tela').style.display='none';nao.style.display='none';$('fim').style.display='flex';
+  const cv=$('c'),x=cv.getContext('2d');
+  const fit=()=>{cv.width=innerWidth;cv.height=innerHeight};fit();addEventListener('resize',fit);
+  const em=['❤️','💖','💗','💕','🎉'];
+  const ps=Array.from({length:70},()=>({x:Math.random()*innerWidth,y:-Math.random()*innerHeight,v:2+Math.random()*3,s:18+Math.random()*22,e:em[Math.random()*em.length|0],a:Math.random()*6,w:Math.random()*.04}));
+  (function anim(){
+    x.clearRect(0,0,cv.width,cv.height);
+    for(const p of ps){p.y+=p.v;p.a+=p.w;if(p.y>cv.height+30){p.y=-30;p.x=Math.random()*cv.width}
+      x.font=p.s+'px serif';x.fillText(p.e,p.x+Math.sin(p.a)*20,p.y)}
+    requestAnimationFrame(anim);
+  })();
+});
+})();
+</script>
+</body>
+</html>
